@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>StatClair</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%2325D366' stroke-width='4' stroke-dasharray='17 2.6'/%3E%3C/svg%3E">
+<style>
+  /* ---------- tokens ---------- */
+  :root {
+    --green: #25D366;          /* fills, rings, buttons */
+    --green-ink: #0A7A3F;      /* green text on white (5.4:1) */
+    --on-green: #000000;
+    --bg: #ffffff;
+    --surface: #f3f3f3;
+    --surface-2: #e7e7e7;
+    --text: #000000;
+    --text-2: #555555;
+    --line: rgba(0, 0, 0, 0.1);
+    --ring-idle: #d4d4d4;
+    --danger: #c42b1c;
+
+    --display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", system-ui, sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --mono: "Cascadia Mono", ui-monospace, Consolas, monospace;
+
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
+    --radius: 18px;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --green-ink: #25D366;
+      --bg: #000000;
+      --surface: #111111;
+      --surface-2: #1f1f1f;
+      --text: #ffffff;
+      --text-2: #a8a8a8;
+      --line: rgba(255, 255, 255, 0.12);
+      --ring-idle: #2e2e2e;
+      --danger: #ff7a6e;
+    }
+  }
+
+  /* ---------- base ---------- */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh;
+    display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text);
+    font: 400 15px/1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 10px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    min-height: 44px; padding: 0 var(--s5);
+    border: 1.5px solid transparent; border-radius: 999px; cursor: pointer;
+    font-weight: 600; white-space: nowrap;
+    transition: transform 160ms var(--ease-out), background-color 160ms, border-color 160ms, opacity 160ms;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.4; cursor: default; transform: none; }
+  .btn-primary { background: var(--green); color: var(--on-green); }
+  .btn-primary:hover:not(:disabled) { background: #3ee07a; }
+  .btn-ghost { background: transparent; border-color: var(--line); }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--text); }
+  .btn-sm { min-height: 36px; padding: 0 var(--s4); font-size: 14px; }
+
+  /* ---------- header ---------- */
+  .top { padding-top: var(--s5); }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 20px/1 var(--display); letter-spacing: 0.01em; }
+  .brand svg { width: 26px; height: 26px; }
+  .brand b { font-weight: 600; color: var(--green-ink); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center; gap: clamp(24px, 6vw, 72px);
+    padding: clamp(32px, 7vw, 88px) 0 clamp(32px, 5vw, 64px);
+  }
+  h1 {
+    margin: 0;
+    font: 600 clamp(36px, 5.2vw, 60px)/1 var(--display);
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+  h1 .hl { color: var(--green-ink); }
+  .lede { margin: var(--s5) 0 0; max-width: 30em; font-size: clamp(16px, 1.6vw, 18px); color: var(--text-2); }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-top: var(--s6); }
+  .hero-hint { font-size: 13px; color: var(--text-2); }
+
+  .alert {
+    margin-top: var(--s5); padding: var(--s3) var(--s4);
+    border-left: 3px solid var(--danger); background: var(--surface);
+    border-radius: 0 10px 10px 0; color: var(--text);
+  }
+  .alert strong { color: var(--danger); }
+  .alert[hidden] { display: none; }
+
+  /* ---------- the status ring (signature) ---------- */
+  .ring-zone {
+    position: relative; justify-self: center;
+    width: clamp(220px, 34vw, 380px); aspect-ratio: 1;
+  }
+  .ring-zone::before { /* soft halo when files are dragged over */
+    content: ""; position: absolute; inset: 8%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(37, 211, 102, 0.28), transparent 70%);
+    opacity: 0; transform: scale(0.8);
+    transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out);
+  }
+  .ring-zone.is-over::before { opacity: 1; transform: scale(1.15); }
+  .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+  .ring .spin { transform-origin: 100px 100px; }
+  .ring-zone.is-idle .ring .spin { animation: spin 28s linear infinite; }
+  .ring circle { fill: none; stroke-width: 7; stroke-linecap: round; transition: stroke 420ms var(--ease-out), stroke-width 300ms var(--ease-out); }
+  .seg-idle    { stroke: var(--ring-idle); }
+  .seg-waiting { stroke: var(--ring-idle); }
+  .seg-working { stroke: var(--green); animation: breathe 1.4s ease-in-out infinite; }
+  .seg-done    { stroke: var(--green); }
+  .seg-error   { stroke: var(--danger); }
+  .ring-zone.is-over .ring circle { stroke: var(--green); stroke-width: 9; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes breathe { 50% { opacity: 0.35; } }
+
+  .ring-center {
+    position: absolute; inset: 15%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: 50%; cursor: pointer;
+    background: var(--surface);
+    transition: transform 300ms var(--ease-out), background-color 200ms;
+  }
+  .ring-center:hover { transform: scale(1.03); }
+  .ring-zone.is-over .ring-center { transform: scale(1.06); }
+  .ring-center svg { width: 30%; height: auto; color: var(--green-ink); }
+  .ring-count { font: 600 clamp(40px, 6vw, 64px)/1 var(--display); font-variant-numeric: tabular-nums; }
+  .ring-count small { font-size: 0.5em; color: var(--text-2); }
+  .ring-label { font-size: 14px; color: var(--text-2); }
+  .ring-center[data-mode="idle"] .ring-count { display: none; }
+  .ring-center[data-mode="busy"] svg { display: none; }
+
+  /* ---------- files ---------- */
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s4); }
+  h2 { margin: 0; font: 600 clamp(24px, 3vw, 30px)/1.1 var(--display); letter-spacing: -0.005em; }
+  .files[hidden] { display: none; }
+  .list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .item { padding: var(--s4) 0; border-bottom: 1px solid var(--line); animation: enter 420ms var(--ease-out) both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+  .item-top { display: flex; align-items: center; gap: var(--s3); }
+  .glyph {
+    flex: none; display: grid; place-items: center;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--surface); color: var(--text-2);
+  }
+  .glyph svg { width: 20px; height: 20px; }
+  .item-name { flex: 1; min-width: 0; margin: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .state { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+  .state svg { width: 16px; height: 16px; }
+  .is-done .state { color: var(--green-ink); }
+  .is-error .state { color: var(--danger); }
+  .is-done .state path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: draw 420ms 80ms var(--ease-out) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  .progress { height: 3px; margin: var(--s3) 0 0 52px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+  .progress::after {
+    content: ""; display: block; width: 35%; height: 100%;
+    background: var(--green); border-radius: 2px;
+    animation: slide 1.3s ease-in-out infinite;
+  }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  .error-text { margin: var(--s2) 0 0 52px; font-size: 13px; color: var(--danger); }
+  .note { margin: var(--s2) 0 0 52px; font-size: 13px; color: var(--text-2); }
+
+  .outputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s2); margin: var(--s3) 0 0 44px; padding: 0; list-style: none; }
+  .output {
+    display: flex; align-items: center; gap: var(--s3); width: 100%;
+    padding: var(--s2); border: 0; border-radius: 14px;
+    background: transparent; text-align: left; cursor: pointer;
+    transition: background-color 160ms;
+  }
+  .output:hover { background: var(--surface); }
+  .thumb { /* round like a status, with its green ring */
+    flex: none; width: 48px; height: 48px; padding: 3px; border-radius: 50%;
+    background: conic-gradient(var(--green) 0 100%);
+    transition: transform 300ms var(--ease-out);
+  }
+  .output:hover .thumb { transform: scale(1.08); }
+  .thumb-in { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 2px solid var(--bg); background: var(--surface-2); }
+  .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .output-text { min-width: 0; flex: 1; }
+  .output-name { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .output-meta { display: block; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .output-meta span { white-space: nowrap; }
+  .output-play { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface); color: var(--green-ink); }
+  .output:hover .output-play { background: var(--green); color: var(--on-green); }
+  .output-play svg { width: 14px; height: 14px; }
+
+  .folder {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s4);
+    margin-top: var(--s5); padding: var(--s4) var(--s5);
+    background: var(--surface); border-radius: var(--radius);
+  }
+  .folder-text { min-width: 0; }
+  .folder-label { display: block; font-size: 12px; color: var(--text-2); }
+  .crumbs { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .crumbs span + span::before { content: "›"; margin: 0 6px; color: var(--text-2); font-weight: 400; }
+  .folder-actions { display: flex; gap: var(--s2); }
+
+  /* ---------- publishing steps ---------- */
+  .steps-section { padding: clamp(48px, 8vw, 96px) 0 0; }
+  .steps-intro { margin: var(--s3) 0 0; max-width: 38em; color: var(--text-2); }
+  .steps {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5);
+    margin: var(--s6) 0 0; padding: 0; list-style: none; counter-reset: step;
+  }
+  .step { position: relative; padding-top: var(--s5); border-top: 2px solid var(--line); counter-increment: step; }
+  .step::before { /* the segment of this step fills in green, in order */
+    content: ""; position: absolute; top: -2px; left: 0; height: 2px; width: 100%;
+    background: var(--green); transform: scaleX(0); transform-origin: left;
+    transition: transform 700ms var(--ease-out);
+  }
+  .steps.is-visible .step::before { transform: scaleX(1); }
+  .steps.is-visible .step:nth-child(2)::before { transition-delay: 150ms; }
+  .steps.is-visible .step:nth-child(3)::before { transition-delay: 300ms; }
+  .steps.is-visible .step:nth-child(4)::before { transition-delay: 450ms; }
+  .step-num { display: block; font: 600 40px/1 var(--display); color: var(--green-ink); }
+  .step-num::before { content: counter(step); }
+  .step h3 { margin: var(--s3) 0 var(--s2); font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .step p { margin: 0; font-size: 14px; color: var(--text-2); }
+  .step strong { color: var(--text); font-weight: 600; }
+  .steps-warn {
+    display: flex; gap: var(--s3); align-items: flex-start;
+    margin: var(--s6) 0 0; padding: var(--s4) var(--s5); max-width: 720px;
+    border-radius: var(--radius); background: var(--surface); font-size: 14px;
+  }
+  .steps-warn svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--green-ink); }
+  .steps-warn p { margin: 0; color: var(--text-2); }
+  .steps-warn strong { color: var(--text); }
+
+  /* ---------- footer ---------- */
+  footer.wrap { margin-top: auto; padding-top: clamp(56px, 9vw, 112px); padding-bottom: var(--s6); }
+  .sign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding-top: var(--s5); border-top: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+  .sign strong { color: var(--text); font-weight: 600; }
+  .sign .brand { font-size: 16px; color: var(--text); }
+  .sign .brand svg { width: 20px; height: 20px; }
+
+  /* ---------- preview ---------- */
+  dialog {
+    width: min(400px, calc(100vw - 32px)); padding: 0;
+    border: 0; border-radius: 24px; overflow: hidden;
+    background: var(--surface); color: var(--text);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  }
+  dialog[open] { animation: pop 320ms var(--ease-out); }
+  @keyframes pop { from { opacity: 0; transform: scale(0.94); } }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+  dialog video { display: block; width: 100%; max-height: 72vh; background: #000; }
+  .dialog-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); }
+  .dialog-bar p { margin: 0; min-width: 0; font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---------- load sequence ---------- */
+  .reveal { animation: rise 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6) var(--s5); }
+  }
+  @media (max-width: 720px) {
+    .hero { grid-template-columns: 1fr; text-align: center; }
+    .hero .ring-zone { order: -1; width: clamp(200px, 62vw, 300px); }
+    .lede { margin-left: auto; margin-right: auto; }
+    .hero-actions { justify-content: center; }
+    .outputs { margin-left: 0; }
+  }
+  @media (max-width: 480px) {
+    .steps { grid-template-columns: 1fr; }
+    .folder-actions { width: 100%; }
+    .folder-actions .btn { flex: 1; }
+    .progress, .error-text, .note { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .steps .step::before { transform: scaleX(1); }
+    .progress::after { width: 100%; opacity: 0.5; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#25D366" stroke-width="4" stroke-linecap="round" stroke-dasharray="15.6 3.25" transform="rotate(-80 16 16)"/></symbol>
+</svg>
+
+<header class="top wrap reveal" style="--i:0">
+  <span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Stat<b>Clair</b></span></span>
+</header>
+
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <h1 id="title" class="reveal" style="--i:1">Des statuts que WhatsApp <span class="hl">ne recompresse pas.</span></h1>
+      <p class="lede reveal" style="--i:2">Déposez vos photos et vidéos. StatClair les prépare dans le format que WhatsApp publie tel quel, sans les flouter au passage.</p>
+      <div class="hero-actions reveal" style="--i:3">
+        <button class="btn btn-primary" id="pick" type="button">Choisir des fichiers</button>
+        <span class="hero-hint">ou glissez-les n'importe où sur la page</span>
+      </div>
+      <div class="alert" id="alert" role="alert" hidden>
+        <strong>FFmpeg est introuvable.</strong>
+        Installez-le, vérifiez que la commande <code>ffmpeg</code> répond dans un terminal, puis relancez StatClair.
+      </div>
+    </div>
+
+    <div class="ring-zone is-idle reveal" id="zone" style="--i:2">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><g class="spin" id="segments"></g></svg>
+      <button class="ring-center" id="ring-btn" type="button" data-mode="idle" aria-describedby="ring-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="ring-count" id="ring-count" aria-hidden="true"></span>
+        <span class="ring-label" id="ring-label">Déposez vos fichiers</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="files" id="files" aria-labelledby="files-title" hidden>
+    <div class="section-head">
+      <h2 id="files-title">Vos fichiers</h2>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <div class="folder reveal" style="--i:4">
+    <div class="folder-text">
+      <span class="folder-label">Les fichiers prêts sont enregistrés dans</span>
+      <span class="crumbs" id="crumbs"><span>…</span></span>
+    </div>
+    <div class="folder-actions">
+      <button class="btn btn-ghost btn-sm" id="change" type="button">Modifier</button>
+      <button class="btn btn-ghost btn-sm" id="open" type="button">Ouvrir le dossier</button>
+    </div>
+  </div>
+
+  <section class="steps-section" aria-labelledby="steps-title">
+    <h2 id="steps-title">Publier sans perdre en qualité</h2>
+    <p class="steps-intro">Le chemin qui garde les fichiers intacts. Suivez-le dans l'ordre.</p>
+    <ol class="steps" id="steps">
+      <li class="step">
+        <span class="step-num" aria-hidden="true"></span>
+        <h3>Copiez les fichiers sur le téléphone</h3>
+        <p>Par câble, Bluetooth ou partage de proximité. <strong>Copiez-les tels quels</strong>, sans les ouvrir dans un éditeur.</p>
+      </li>
+      <li class="step">
+        <span class="step-num" aria-hidden="true"></span>
+        <h3>Envoyez-les dans votre propre discussion</h3>
+        <p>Dans WhatsApp, ouvrez la discussion à votre nom («&nbsp;Vous&nbsp;»). Joignez le fichier depuis la <strong>Galerie</strong>, activez <strong>HD</strong>, puis envoyez.</p>
+      </li>
+      <li class="step">
+        <span class="step-num" aria-hidden="true"></span>
+        <h3>Transférez vers «&nbsp;Mon statut&nbsp;»</h3>
+        <p>Appui long sur le message envoyé, <strong>Transférer</strong>, puis <strong>Mon statut</strong>.</p>
+      </li>
+      <li class="step">
+        <span class="step-num" aria-hidden="true"></span>
+        <h3>Publiez les parties dans l'ordre</h3>
+        <p>Une vidéo de plus de 30 s est coupée en parties. Transférez la partie 1, puis la 2, et ainsi de suite.</p>
+      </li>
+    </ol>
+    <div class="steps-warn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg>
+      <p><strong>Pas de retouche dans WhatsApp.</strong> Recadrer, couper, dessiner ou ajouter du texte sur l'image oblige WhatsApp à réencoder le fichier, et la netteté est perdue. Pour une photo, publiez la vidéo préparée, jamais la photo d'origine.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <div class="sign">
+    <span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><span>Stat<b>Clair</b></span></span>
+    <span>Projet développé par <strong>Pacifique</strong>, AI Software Builder.</span>
+  </div>
+</footer>
+
+<dialog id="preview" aria-labelledby="preview-name">
+  <video id="preview-video" controls playsinline></video>
+  <div class="dialog-bar">
+    <p id="preview-name"></p>
+    <button class="btn btn-ghost btn-sm" id="preview-close" type="button">Fermer</button>
+  </div>
+</dialog>
+
+<input class="visually-hidden" id="input" type="file" multiple tabindex="-1" aria-hidden="true"
+       accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.m4v,.mkv,.webm,.3gp,image/jpeg,image/png,image/webp,video/*">
+<p class="visually-hidden" id="live" aria-live="polite"></p>
+
+<script>
+(() => {
+  const IMAGE = new Set(["jpg", "jpeg", "png", "webp"]);
+  const VIDEO = new Set(["mp4", "mov", "m4v", "mkv", "webm", "3gp"]);
+  const nf1 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+  const nf2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  const $ = (id) => document.getElementById(id);
+  const zone = $("zone"), input = $("input"), list = $("list"), live = $("live");
+  const entries = [];
+  const queue = [];
+  let running = false;
+
+  const ICONS = {
+    photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+    check: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>',
+    error: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.8v3.8M8 11.2v.01"/></svg>',
+    play: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>',
+  };
+
+  const extOf = (name) => (name.split(".").pop() || "").toLowerCase();
+  const kindOf = (name) => IMAGE.has(extOf(name)) ? "photo" : VIDEO.has(extOf(name)) ? "video" : null;
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const size = (b) => b >= 1048576 ? nf1.format(b / 1048576) + " Mo" : Math.max(1, Math.round(b / 1024)) + " Ko";
+  const duration = (s) => s < 60 ? nf1.format(s) + " s" : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+  // ---------- the ring: one segment per file, filled when it is ready ----------
+  function renderRing() {
+    const g = $("segments");
+    g.replaceChildren();
+    const r = 92, C = 2 * Math.PI * r;
+    const states = entries.length ? entries.map((e) => e.state) : ["idle", "idle", "idle"];
+    const n = states.length;
+    const gap = n > 1 ? Math.min(14, C / n * 0.25) : 0;
+    states.forEach((state, i) => {
+      const c = document.createElementNS(SVGNS, "circle");
+      c.setAttribute("cx", 100); c.setAttribute("cy", 100); c.setAttribute("r", r);
+      const len = Math.max(C / n - gap, 0.5);
+      c.setAttribute("stroke-dasharray", `${len} ${C - len}`);
+      c.setAttribute("stroke-dashoffset", -(i * C / n + gap / 2));
+      c.setAttribute("class", "seg-" + state);
+      g.append(c);
+    });
+    zone.classList.toggle("is-idle", !entries.length);
+
+    const btn = $("ring-btn");
+    if (!entries.length) {
+      btn.dataset.mode = "idle";
+      $("ring-label").textContent = "Déposez vos fichiers";
+      btn.setAttribute("aria-label", "Choisir des fichiers");
+      return;
+    }
+    const valid = entries.filter((e) => e.kind);
+    const ready = valid.filter((e) => e.state === "done").length;
+    btn.dataset.mode = "busy";
+    $("ring-count").innerHTML = `${ready}<small>/${valid.length}</small>`;
+    $("ring-label").textContent = running ? "en préparation" : (ready === 1 ? "prêt" : "prêts");
+    btn.setAttribute("aria-label", `${ready} sur ${valid.length} prêts. Ajouter des fichiers`);
+  }
+
+  function setState(entry, state, label) {
+    entry.state = state;
+    entry.li.className = "item is-" + state;
+    entry.stateEl.innerHTML = state === "done" ? ICONS.check : state === "error" ? ICONS.error : "";
+    entry.stateEl.append(document.createTextNode(label));
+    entry.progress.hidden = state !== "working";
+    renderRing();
+  }
+
+  function addFiles(fileList) {
+    const files = Array.from(fileList);
+    if (!files.length) return;
+    $("files").hidden = false;
+    for (const file of files) {
+      const kind = kindOf(file.name);
+      const li = el("li", "item");
+      const top = el("div", "item-top");
+      const glyph = el("span", "glyph");
+      glyph.innerHTML = ICONS[kind || "file"];
+      const name = el("p", "item-name", file.name);
+      name.title = file.name;
+      const stateEl = el("span", "state");
+      top.append(glyph, name, stateEl);
+      const progress = el("div", "progress");
+      progress.setAttribute("aria-hidden", "true");
+      li.append(top, progress);
+      list.append(li);
+      const entry = { file, kind, li, stateEl, progress, state: "waiting" };
+      entries.push(entry);
+      if (!kind) {
+        setState(entry, "error", "Ignoré");
+        li.append(el("p", "error-text", "Format non pris en charge. Photos : JPG, PNG, WebP. Vidéos : MP4, MOV, MKV, WebM, 3GP."));
+        continue;
+      }
+      setState(entry, "waiting", "En attente");
+      queue.push(entry);
+    }
+    run();
+  }
+
+  async function run() {
+    if (running) return;
+    running = true;
+    while (queue.length) {
+      const entry = queue.shift();
+      setState(entry, "working", entry.kind === "photo" ? "Conversion…" : "Encodage…");
+      live.textContent = `Préparation de ${entry.file.name}`;
+      try {
+        const res = await fetch("/api/prepare?name=" + encodeURIComponent(entry.file.name), {
+          method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: entry.file,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Erreur inattendue.");
+        showResult(entry, data);
+        live.textContent = `${entry.file.name} est prêt`;
+      } catch (err) {
+        setState(entry, "error", "Échec");
+        entry.li.append(el("p", "error-text", err instanceof TypeError
+          ? "StatClair ne répond plus. Vérifiez que la fenêtre du terminal est toujours ouverte."
+          : err.message));
+        live.textContent = `Échec pour ${entry.file.name}`;
+      }
+    }
+    running = false;
+    renderRing();
+  }
+
+  function showResult(entry, data) {
+    const parts = data.outputs.length;
+    setState(entry, "done", parts > 1 ? `Prêt · ${parts} parties` : "Prêt");
+    const ul = el("ul", "outputs");
+    data.outputs.forEach((o, i) => {
+      const li = el("li");
+      const btn = el("button", "output");
+      btn.type = "button";
+      const thumb = el("span", "thumb");
+      const inner = el("span", "thumb-in");
+      const v = document.createElement("video");
+      v.src = o.url + "#t=0.1";
+      v.preload = "metadata";
+      v.muted = true;
+      v.setAttribute("aria-hidden", "true");
+      inner.append(v);
+      thumb.append(inner);
+      const meta = [`${o.width} × ${o.height}`, duration(o.duration_s), nf2.format(o.video_kbps / 1000) + " Mb/s", size(o.size_bytes)].join(" · ");
+      const text = el("span", "output-text");
+      const metaEl = el("span", "output-meta");
+      meta.split(" · ").forEach((m, k) => { if (k) metaEl.append(" · "); metaEl.append(el("span", null, m)); });
+      text.append(el("span", "output-name", parts > 1 ? `Partie ${i + 1} sur ${parts}` : o.name), metaEl);
+      const play = el("span", "output-play");
+      play.innerHTML = ICONS.play;
+      btn.append(thumb, text, play);
+      btn.setAttribute("aria-label", `Voir ${o.name}, ${meta}`);
+      btn.addEventListener("click", () => openPreview(o));
+      li.append(btn);
+      ul.append(li);
+    });
+    entry.li.append(ul);
+    if (entry.kind === "photo") entry.li.append(el("p", "note", "Publiez cette vidéo, pas la photo d'origine."));
+    for (const w of data.warnings || []) {
+      entry.li.append(el("p", "note", w.startsWith("HDR") ? "Vidéo HDR : les couleurs peuvent paraître plus ternes après conversion." : w));
+    }
+  }
+
+  // ---------- preview ----------
+  const dialog = $("preview"), pv = $("preview-video");
+  function openPreview(o) {
+    pv.src = o.url;
+    $("preview-name").textContent = o.name;
+    dialog.showModal();
+    pv.play().catch(() => {});
+  }
+  dialog.addEventListener("close", () => { pv.pause(); pv.removeAttribute("src"); pv.load(); });
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+  $("preview-close").addEventListener("click", () => dialog.close());
+
+  // ---------- picking and dropping ----------
+  const pick = () => input.click();
+  $("pick").addEventListener("click", pick);
+  $("ring-btn").addEventListener("click", pick);
+  input.addEventListener("change", () => { addFiles(input.files); input.value = ""; });
+
+  let depth = 0;
+  const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+  window.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; zone.classList.add("is-over"); });
+  window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("dragleave", () => { depth = Math.max(0, depth - 1); if (!depth) zone.classList.remove("is-over"); });
+  window.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    zone.classList.remove("is-over");
+    addFiles(e.dataTransfer.files);
+  });
+
+  // ---------- output folder ----------
+  function showFolder(info) {
+    const crumbs = $("crumbs");
+    crumbs.replaceChildren(...info.crumbs.map((c) => el("span", null, c)));
+    crumbs.title = info.out_dir;
+  }
+  async function post(url) {
+    const res = await fetch(url, { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Erreur inattendue.");
+    return data;
+  }
+  $("change").addEventListener("click", async () => {
+    const b = $("change");
+    b.disabled = true;
+    b.textContent = "Choix en cours…";
+    try {
+      const info = await post("/api/folder");
+      showFolder(info);
+      if (info.changed) live.textContent = "Dossier modifié : " + info.crumbs.join(", ");
+    } catch (err) {
+      live.textContent = err.message;
+      alert(err.message);
+    } finally {
+      b.disabled = false;
+      b.textContent = "Modifier";
+    }
+  });
+  $("open").addEventListener("click", async () => {
+    const b = $("open");
+    b.disabled = true;
+    try { await post("/api/open"); } catch (err) { live.textContent = err.message; }
+    finally { setTimeout(() => { b.disabled = false; }, 600); }
+  });
+
+  // ---------- steps fill in when they come into view ----------
+  const steps = $("steps");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((items) => {
+      if (items.some((i) => i.isIntersecting)) { steps.classList.add("is-visible"); io.disconnect(); }
+    }, { threshold: 0.35 });
+    io.observe(steps);
+  } else {
+    steps.classList.add("is-visible");
+  }
+
+  window.addEventListener("beforeunload", (e) => { if (running) { e.preventDefault(); e.returnValue = ""; } });
+
+  renderRing();
+  // stays open while the page is shown: the desktop app stops once no page is left
+  if (window.EventSource) new EventSource("/api/alive");
+  fetch("/api/info").then((r) => r.json()).then((info) => {
+    showFolder(info);
+    if (!info.ffmpeg) { $("alert").hidden = false; $("pick").disabled = true; }
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>

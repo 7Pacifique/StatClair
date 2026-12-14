@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "statclair"
+version = "0.1.0"
+description = "Prepare photos and videos so WhatsApp status publishes them unchanged."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Pacifique" }]
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10.0"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Environment :: Console",
+    "Topic :: Multimedia :: Video :: Conversion",
+]
+
+[project.urls]
+Homepage = "https://github.com/7Pacifique/StatClair"
+Issues = "https://github.com/7Pacifique/StatClair/issues"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+statclair = "statclair.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+statclair = ["ui/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

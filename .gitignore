@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# files written by the tool and local test media (may show real people)
+out/
+variantes*/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.3gp
