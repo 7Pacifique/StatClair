@@ -34,7 +34,7 @@ Critère de réussite : `statclair compare` annonce `IDENTICAL file` (ou `IDENTI
 
    Pour tester la photo en vidéo statique : `statclair still photo.jpg -o variantes`.
 
-   Pour chercher le débit que WhatsApp laisse passer, encoder la même vidéo à plusieurs débits cibles (par défaut 600, 1000, 1500 et 2000 kb/s, petit côté 720 px). `ladder` vise le débit demandé : le débit réel affiché après l'encodage doit en être proche. Le relever, car c'est lui qui compte, pas la valeur du nom de fichier :
+   Pour chercher le débit que WhatsApp laisse passer, encoder la même vidéo à plusieurs débits cibles (par défaut 600, 1000, 1500 et 2000 kb/s, petit côté 720 px). `ladder` vise le débit demandé, en deux passes pour l'atteindre de près : le débit réel affiché après l'encodage doit en être proche. Le relever, car c'est lui qui compte, pas la valeur du nom de fichier :
 
    ```
    statclair ladder clip.mp4 -o variantes

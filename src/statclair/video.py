@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -58,8 +59,14 @@ def build_video_command(
     info: dict,
     start: float = 0.0,
     length: float | None = None,
+    two_pass: tuple[int, str] | None = None,
 ) -> list[str]:
-    """FFmpeg command for one output file (a whole clip or one part of it)."""
+    """FFmpeg command for one output file (a whole clip or one part of it).
+
+    two_pass: (1 or 2, log file prefix) for an encode that aims at
+    preset.target_kbps. Pass 1 only analyses the video and writes nothing else.
+    """
+    analysis = two_pass is not None and two_pass[0] == 1
     filters = []
     if info["fps"] and info["fps"] > preset.max_fps * 1.01:
         filters.append(f"fps={preset.max_fps}")
@@ -72,8 +79,8 @@ def build_video_command(
     cmd += ["-i", str(src)]
     if length is not None:
         cmd += ["-t", f"{length:.3f}"]
+    cmd += ["-map", "0:v:0"] if analysis else ["-map", "0:v:0", "-map", "0:a:0?"]
     cmd += [
-        "-map", "0:v:0", "-map", "0:a:0?",
         "-vf", ",".join(filters),
         "-c:v", "libx264", "-preset", preset.x264_preset,
         "-profile:v", preset.profile, "-level:v", preset.level,
@@ -85,6 +92,12 @@ def build_video_command(
         ),
         "-maxrate", f"{preset.maxrate_kbps}k",
         "-bufsize", f"{preset.maxrate_kbps * 2}k",
+    ]
+    if two_pass is not None:
+        cmd += ["-pass", str(two_pass[0]), "-passlogfile", two_pass[1]]
+    if analysis:
+        return cmd + ["-f", "null", os.devnull]
+    cmd += [
         *_BT709_TAGS,
         "-map_metadata", "-1",
         "-c:a", "aac", "-b:a", f"{preset.audio_kbps}k", "-ar", "44100", "-ac", "2",
@@ -156,9 +169,18 @@ def _encode_parts(src, out_dir, stem, parts, preset, info, warnings) -> list[dic
     for index, (start, length) in enumerate(parts):
         name = f"{stem}.mp4" if len(parts) == 1 else f"{stem}_part{index:03d}.mp4"
         dst = out_dir / name
-        run_tool(
-            build_video_command(src, dst, preset, info, start, length), check=True
-        )
+        if preset.target_kbps:
+            # one pass only approximates a bitrate (far off on short, easy clips, and
+            # differently from one machine to another); two passes hit it
+            with tempfile.TemporaryDirectory(prefix="statclair-") as tmp:
+                log = str(Path(tmp) / "x264")
+                for n in (1, 2):
+                    run_tool(build_video_command(src, dst, preset, info, start, length,
+                                                 two_pass=(n, log)), check=True)
+        else:
+            run_tool(
+                build_video_command(src, dst, preset, info, start, length), check=True
+            )
         reports.append({
             "input": str(src),
             "output": str(dst),
