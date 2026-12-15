@@ -16,8 +16,9 @@ Mesures faites en publiant des fichiers en statut puis en récupérant la copie 
 
 | Fichier publié | Résultat |
 |----------------|----------|
-| Vidéo sous environ 1 Mb/s de débit vidéo (intacte à 1023 kb/s) | Publiée **intacte**, en 720×1280, 1280×720, 1080×1920 ou 1920×1080 (clips de 12 à 29 s) |
-| Vidéo au-dessus (ré-encodée dès 1099 kb/s) | Réduite par WhatsApp (360×640 à partir d'une source 1080p) |
+| Vidéo jusqu'à environ 830 kb/s de débit vidéo | Publiée **intacte**, en 720×1280, 1280×720, 1080×1920 ou 1920×1080 (clips de 12 à 29 s) |
+| Vidéo entre 830 et 1100 kb/s | Variable : intacte à 1023 kb/s un jour, réduite vers 890 kb/s un autre |
+| Vidéo au-dessus de 1100 kb/s | Réduite par WhatsApp (360×640 à partir d'une source 1080p) |
 | Photo transformée en vidéo fixe de 5 s (`statclair still`) | Publiée **intacte** (trois photos) |
 | Photo JPEG, même préparée | Toujours réduite (côté long de 960 à 1016 px) |
 
@@ -131,7 +132,7 @@ statclair still photo.jpg --crf 20 --seconds 8
 
 | Type  | Nom         | Principe |
 |-------|-------------|----------|
-| vidéo | `status`    | Défaut. H.264 High, petit côté 1080 px, ou 720 px pour une vidéo très animée (voir plus bas), plafond de 900 kb/s, AAC 128 kb/s, parties de 29,5 s au plus |
+| vidéo | `status`    | Défaut. H.264 High, petit côté 1080 px, ou 720 px pour une vidéo très animée (voir plus bas), plafond de 750 kb/s, AAC 128 kb/s, parties de 29,5 s au plus |
 | vidéo | `status-hq` | Petit côté 1080 px, plafond de 6 Mb/s. WhatsApp le réduit : gardé comme référence de benchmark |
 | vidéo | `app-like`  | Proche de la sortie de l'app PureStatus (petit côté 1080 px, environ 0,5 Mb/s). Dégrade les vidéos en mouvement : référence de benchmark |
 | still | `still`     | Photo en vidéo de 5 s, petit côté 1080 px, 25 images/s, CRF 22, environ 0,35 à 0,6 Mb/s |
@@ -147,7 +148,8 @@ statclair still photo.jpg --crf 20 --seconds 8
 
 ## Limites connues
 
-- Le plafond de 900 kb/s est une moyenne visée, pas une limite stricte : une vidéo très animée sort vers 920 à 930 kb/s. La marge sous le seuil observé de WhatsApp (entre 1023 et 1099 kb/s) reste suffisante.
+- Le plafond de 750 kb/s est une moyenne visée, pas une limite stricte : une vidéo très animée peut le dépasser de quelques pour cent. La marge tient compte de la plus basse réduction observée (vers 890 kb/s), mais WhatsApp peut encore changer son seuil.
+- Deux encodages de la même vidéo ne donnent pas exactement le même fichier (x264 sur plusieurs cœurs, avec plafond de débit). Pour `statclair compare`, gardez le fichier réellement envoyé.
 - Les vidéos HDR (iPhone, certains Android) ne sont pas converties en SDR : les couleurs peuvent paraître ternes.
 - Une vidéo déjà compressée est ré-encodée : partez de l'original quand c'est possible.
 - Une photo publiée comme photo est toujours réduite par WhatsApp, même préparée : passez par `still`.

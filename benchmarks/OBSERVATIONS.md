@@ -170,6 +170,29 @@ C'est la première définition essayée par le preset `status` pour une vidéo d
 
 Lecture : les quatre définitions que `status` peut produire pour une vidéo 16:9 (1080x1920, 1920x1080, 720x1280, 1280x720) ont maintenant été publiées intactes.
 
+## Une partie réduite sous l'ancien seuil (15 décembre)
+
+Vidéo SQLair (1080x1920, 43,2 s, 9,4 Mb/s), coupée en deux parties de 21,6 s par le preset `status` alors plafonné à 900 kb/s. Les deux parties touchaient le plafond et sont donc sorties en 720x1280.
+
+| Partie | Débit vidéo | Avec l'audio | Copie du statut |
+|--------|-------------|--------------|-----------------|
+| 0 | environ 890 kb/s | environ 1030 kb/s | Ré-encodée en 360x640, niveau 3.0, 1007 kb/s, 3,1 Mo |
+| 1 | 834 kb/s | 965 kb/s | Non réduite : 720x1280, mêmes images clés, même flux audio |
+
+Réserve : les fichiers envoyés venaient d'un autre passage de l'encodage que ceux conservés. x264 ne redonne pas exactement le même fichier d'un passage à l'autre (895 à 898 kb/s pour la partie 0 sur trois essais, 890 pour le fichier conservé). Le débit de la partie 0 envoyée est donc approché, et le flux vidéo de la partie 1 n'a pas pu être vérifié par empreinte.
+
+Lecture : ce résultat contredit les essais précédents, où 920 et 1023 kb/s passaient intacts. Les pics de débit ne l'expliquent pas (la partie 1 en a d'aussi hauts). La version réduite est aussi plus légère qu'avant (environ 1,0 Mb/s au lieu de 1,2). Un seuil abaissé par WhatsApp, vers 1 Mb/s audio compris, est compatible avec ces deux fichiers, mais un seul essai ne le prouve pas. Une option HD ou une retouche différente à l'envoi reste possible.
+
+Le plafond de `status` passe de 900 à 750 kb/s. Coût mesuré contre l'original, à 1080x1920 (SSIM) :
+
+| Version | Partie 0 | Partie 1 |
+|---------|----------|----------|
+| Plafond 900 kb/s | 0,982 | 0,981 |
+| Plafond 750 kb/s (751 et 707 kb/s réels) | 0,981 | 0,980 |
+| Copie 360x640 de WhatsApp | 0,969 | |
+
+Validation le même jour : les deux parties réencodées avec le plafond de 750 kb/s (720x1280, 751 et 702 kb/s) ont été publiées puis récupérées. Résultat : **flux identique** pour les deux, seul le conteneur est réécrit.
+
 ## Ce qu'on en retient
 
 - Un fichier conforme n'est pas modifié par le statut, ni en vidéo ni en photo (sur ces échantillons).
@@ -181,4 +204,4 @@ Lecture : les quatre définitions que `status` peut produire pour une vidéo 16:
 - Comment WhatsApp choisit la définition de sa version réduite : 360x640 pour une source 1080p, 478x850 pour une source 720p (un essai chacune).
 - Si une définition très élevée (au-delà de 1920x1080) déclenche une recompression : la définition n'a pas joué jusqu'à 1920x1080.
 - Si le comportement dépend de la version de WhatsApp ou du téléphone.
-- Le débit exact du seuil, entre 1023 et 1099 kb/s, et s'il porte sur la vidéo seule ou sur le total avec l'audio, et s'il varie selon la version de WhatsApp ou le téléphone.
+- Le débit exact du seuil (entre 1023 et 1099 kb/s lors des premiers essais, entre 834 et 890 kb/s environ le 15 décembre), s'il porte sur la vidéo seule ou sur le total avec l'audio, et s'il varie selon la version de WhatsApp ou le téléphone.

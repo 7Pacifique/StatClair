@@ -129,8 +129,8 @@ def cmd_still(args) -> int:
     for src in files:
         report = prepare_still(src, Path(args.out), preset)
         _print_video_report(report)
-        if report["summary"]["video_kbps"] > 900:
-            print("!   bitrate above 0.9 Mb/s: WhatsApp may re-encode it "
+        if report["summary"]["video_kbps"] > 800:
+            print("!   bitrate above 0.8 Mb/s: WhatsApp may re-encode it "
                   "(try a larger --crf or a smaller --width)")
     return 0
 

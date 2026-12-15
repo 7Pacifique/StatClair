@@ -99,9 +99,9 @@ VIDEO_PRESETS: dict[str, VideoPreset] = {
         name="status",
         description=(
             "Default: H.264 High, short side 1080 px, or 720 px when the clip is busy "
-            "enough to reach the ceiling, at most 900 kb/s, AAC 128 kb/s, clips cut "
-            "under 30 s. WhatsApp kept the stream "
-            "unchanged at 1023 kb/s and re-encoded it to 360x640 from 1099 kb/s: 900 "
+            "enough to reach the ceiling, at most 750 kb/s, AAC 128 kb/s, clips cut "
+            "under 30 s. WhatsApp once kept 1023 kb/s unchanged, but later re-encoded a "
+            "clip at about 890 kb/s to 360x640 while one at 834 kb/s went through: 750 "
             "leaves a safety margin. Resolution does not matter: 1280x720 and 1920x1080 "
             "at about 0.5 Mb/s were kept unchanged."
         ),
@@ -110,7 +110,7 @@ VIDEO_PRESETS: dict[str, VideoPreset] = {
         allow_upscale=False,
         max_fps=30.0,
         crf=20,
-        maxrate_kbps=900,
+        maxrate_kbps=750,
     ),
     "status-hq": VideoPreset(
         name="status-hq",
