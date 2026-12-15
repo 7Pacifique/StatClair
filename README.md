@@ -16,7 +16,7 @@ Mesures faites en publiant des fichiers en statut puis en récupérant la copie 
 
 | Fichier publié | Résultat |
 |----------------|----------|
-| Vidéo sous environ 1 Mb/s de débit vidéo (intacte à 1023 kb/s) | Publiée **intacte**, quelle que soit la durée, en 720×1280, 1280×720 ou 1920×1080 |
+| Vidéo sous environ 1 Mb/s de débit vidéo (intacte à 1023 kb/s) | Publiée **intacte**, en 720×1280, 1280×720, 1080×1920 ou 1920×1080 (clips de 12 à 29 s) |
 | Vidéo au-dessus (ré-encodée dès 1099 kb/s) | Réduite par WhatsApp (360×640 à partir d'une source 1080p) |
 | Photo transformée en vidéo fixe de 5 s (`statclair still`) | Publiée **intacte** (trois photos) |
 | Photo JPEG, même préparée | Toujours réduite (côté long de 960 à 1016 px) |
@@ -148,7 +148,6 @@ statclair still photo.jpg --crf 20 --seconds 8
 ## Limites connues
 
 - Le plafond de 900 kb/s est une moyenne visée, pas une limite stricte : une vidéo très animée sort vers 920 à 930 kb/s. La marge sous le seuil observé de WhatsApp (entre 1023 et 1099 kb/s) reste suffisante.
-- Une vidéo verticale en 1080×1920 n'a pas encore été publiée en essai : seules les définitions 720×1280, 1280×720 et 1920×1080 l'ont été.
 - Les vidéos HDR (iPhone, certains Android) ne sont pas converties en SDR : les couleurs peuvent paraître ternes.
 - Une vidéo déjà compressée est ré-encodée : partez de l'original quand c'est possible.
 - Une photo publiée comme photo est toujours réduite par WhatsApp, même préparée : passez par `still`.

@@ -159,6 +159,17 @@ Autre constat du même jour, sur une vidéo de téléphone en 720p (1280x720 tou
 
 Défaut corrigé au passage : une vidéo HD sans étiquette de couleurs (montage, enregistrement d'écran) était lue comme BT.601 puis convertie en BT.709. La conversion décalait légèrement les couleurs et ajoutait un bruit que l'encodage étirait en rayures horizontales sur les fonds sombres unis. Ces vidéos sont maintenant lues comme BT.709.
 
+## Vidéo verticale en 1080x1920 (15 décembre)
+
+C'est la première définition essayée par le preset `status` pour une vidéo de téléphone. Deux fichiers tirés de la démo, recadrée en vertical : l'un ordinaire, l'autre juste sous le débit (810 kb/s) à partir duquel `status` repasse en 720 px. Même chemin de publication que les essais précédents.
+
+| Fichier envoyé | Débit vidéo | Durée | Résultat |
+|----------------|-------------|-------|----------|
+| 1080x1920 | 608 kb/s, 2,7 Mo | 28,8 s | Flux identique : seul le conteneur est réécrit |
+| 1080x1920 | 805 kb/s, 2,4 Mo | 20 s | Flux identique : seul le conteneur est réécrit |
+
+Lecture : les quatre définitions que `status` peut produire pour une vidéo 16:9 (1080x1920, 1920x1080, 720x1280, 1280x720) ont maintenant été publiées intactes.
+
 ## Ce qu'on en retient
 
 - Un fichier conforme n'est pas modifié par le statut, ni en vidéo ni en photo (sur ces échantillons).
