@@ -525,7 +525,7 @@
       } catch (err) {
         setState(entry, "error", "Échec");
         entry.li.append(el("p", "error-text", err instanceof TypeError
-          ? "StatClair ne répond plus. Vérifiez que la fenêtre du terminal est toujours ouverte."
+          ? "StatClair ne répond plus. Fermez cette fenêtre et relancez-le."
           : err.message));
         live.textContent = `Échec pour ${entry.file.name}`;
       }

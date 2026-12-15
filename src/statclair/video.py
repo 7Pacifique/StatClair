@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from dataclasses import replace
 from pathlib import Path
@@ -136,9 +137,7 @@ def prepare_video(src: Path, out_dir: Path, preset: VideoPreset) -> list[dict]:
 
     parts = plan_parts(info["duration_s"], preset.segment_seconds)
     stem = f"{src.stem}_{preset.name}"
-    if len(parts) > 1:
-        for old in out_dir.glob(f"{stem}_part*.mp4"):
-            old.unlink()
+    _remove_outputs(out_dir, stem)
 
     reports = _encode_parts(src, out_dir, stem, parts, preset, info, warnings)
     if _is_busy(reports, preset, info):
@@ -151,6 +150,18 @@ def prepare_video(src: Path, out_dir: Path, preset: VideoPreset) -> list[dict]:
         for r in reports:
             r["note"] = note
     return reports
+
+
+def _remove_outputs(out_dir: Path, stem: str) -> None:
+    """Delete what an earlier run wrote for this clip, whole or in parts.
+
+    Otherwise parts of a split run would stay next to a newer single file (or
+    the reverse) and could be published by mistake.
+    """
+    ours = re.compile(re.escape(stem) + r"(_part\d{3,})?\.mp4")
+    for old in list(out_dir.iterdir()):
+        if ours.fullmatch(old.name):
+            old.unlink()
 
 
 def _is_busy(reports: list[dict], preset: VideoPreset, info: dict) -> bool:

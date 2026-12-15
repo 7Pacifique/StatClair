@@ -244,3 +244,19 @@ def test_explicit_width_is_not_changed(tmp_path):
     args = build_parser().parse_args(["video", "x.mp4", "--width", "1080"])
     preset = _video_preset(args)
     assert preset.width == 1080 and preset.busy_width is None
+
+
+def test_outputs_of_an_earlier_run_are_removed(clip, tmp_path):
+    """Parts left by a split run must not sit next to a single file, nor the reverse."""
+    out = tmp_path / "out"
+    whole = replace(VIDEO_PRESETS["status"], x264_preset="ultrafast")
+    split = replace(whole, segment_seconds=1.5)
+    out.mkdir()
+    other = out / "clip_status_part000_status.mp4"  # output of another source file
+    other.write_bytes(b"keep")
+
+    for preset, count in ((split, 3), (whole, 1), (split, 3)):
+        reports = prepare_video(clip, out, preset)
+        assert len(reports) == count
+        produced = {report["output"] for report in reports}
+        assert {str(p) for p in out.iterdir()} == produced | {str(other)}

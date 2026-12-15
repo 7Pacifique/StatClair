@@ -138,3 +138,24 @@ def test_unreadable_content_length_is_refused(server):
     res = conn.getresponse()
     assert res.status == 400
     conn.close()
+
+
+def test_same_name_sent_at_once_keeps_both_results(server, photo):
+    """Two windows can send the same name together: the name is chosen one at a time."""
+    import time
+
+    names = []
+
+    def send():
+        res, body = request(server, "POST", "/api/prepare?name=" + photo.name,
+                            body=photo.read_bytes())
+        names.append(json.loads(body)["outputs"][0]["name"])
+
+    threads = [threading.Thread(target=send) for _ in range(2)]
+    with server.encode_lock:  # both uploads arrive while another encode is running
+        for t in threads:
+            t.start()
+        time.sleep(0.7)
+    for t in threads:
+        t.join(timeout=120)
+    assert sorted(names) == [f"{photo.stem}-2_still.mp4", f"{photo.stem}_still.mp4"]

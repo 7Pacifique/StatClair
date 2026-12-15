@@ -33,7 +33,7 @@ statclair = "statclair.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-statclair = ["ui/*.html"]
+statclair = ["web/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

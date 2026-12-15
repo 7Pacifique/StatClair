@@ -25,7 +25,7 @@ from .probe import ToolMissing, require_tools
 from .video import prepare_still, prepare_video
 
 APP_NAME = "StatClair"
-PAGE = Path(__file__).with_name("ui") / "index.html"
+PAGE = Path(__file__).with_name("web") / "index.html"
 MAX_UPLOAD = 4 * 1024 ** 3  # 4 GiB
 _CHUNK = 1024 * 1024
 ALIVE_PING_S = 2.0  # how often an open page is checked
@@ -292,7 +292,7 @@ class Handler(BaseHTTPRequestHandler):
             self._drain(length)
             return self._send_json(413, {"error": "Fichier vide ou trop volumineux (4 Go au plus)."})
         with tempfile.TemporaryDirectory(prefix="statclair-") as tmp:
-            src = Path(tmp) / _unused_name(name, self.server.out_dir)
+            src = Path(tmp) / name
             remaining = length
             with src.open("wb") as fh:
                 while remaining:
@@ -305,7 +305,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(400, {"error": "Envoi interrompu. Réessayez."})
             try:
                 with self.server.encode_lock:
-                    result = process_file(src, self.server.out_dir)
+                    # name chosen under the lock: two windows may send the same one at once
+                    out_dir = self.server.out_dir
+                    src = src.rename(src.with_name(_unused_name(name, out_dir)))
+                    result = process_file(src, out_dir)
             except ToolMissing:
                 return self._send_json(500, {"error": "FFmpeg est introuvable. Installez-le, "
                                                       "puis relancez StatClair."})
