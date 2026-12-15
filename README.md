@@ -8,6 +8,8 @@ Quand on publie une vidéo en statut, WhatsApp en fabrique souvent une version r
 
 Tout se passe sur votre ordinateur : rien n'est envoyé sur internet.
 
+![L'interface de StatClair prépare une photo et une vidéo : l'anneau se remplit, puis les deux fichiers sont prêts](docs/interface.gif)
+
 ## Ce qui a été vérifié
 
 Mesures faites en publiant des fichiers en statut puis en récupérant la copie publiée (détails dans [benchmarks/OBSERVATIONS.md](benchmarks/OBSERVATIONS.md)) :
